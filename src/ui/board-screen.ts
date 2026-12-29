@@ -16,7 +16,7 @@ function clock(ms: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
-export function boardScreen(session: GuestSession): Screen<SessionState> {
+export function boardScreen(session: GuestSession, onQuit: (() => void) | null): Screen<SessionState> {
   let view: PlayerView | null = null;
   let online = false;
   let board: Board | null = null;
@@ -39,7 +39,7 @@ export function boardScreen(session: GuestSession): Screen<SessionState> {
 
   const el = h(
     'main', { className: 'board' },
-    h('header', { className: 'top' }, players, pool),
+    h('header', { className: 'top' }, players, h('div', { className: 'row' }, pool, onQuit && button(texts.endEvening, onQuit, 'quiet'))),
     table,
     message,
     h(

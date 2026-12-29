@@ -1,14 +1,17 @@
 import { GuestSession, type SessionState } from '../client/guest-session';
-import { HostRoom } from '../host/host-room';
+import { HostRoom, type AdminState } from '../host/host-room';
 import { SAVE_KEY, loadSave } from '../host/save';
 import { PeerGuestTransport, PeerHostTransport } from '../net/peer-transport';
 import { boardScreen } from './board-screen';
 import { button, field, h, type Screen } from './dom';
 import { inviteLink, newRoomId, roomIdFromHash } from './invite';
 import { lobbyScreen, type HostTools } from './lobby-screen';
+import { interruption } from './overlays';
 import { randomHex, secureRandom } from './random';
+import { resultScreen } from './result-screen';
 import { startScreen, type StartChoice } from './start-screen';
 import { closeReasons, problems, texts } from './texts';
+import { keepAwake } from './wake-lock';
 
 const REOPEN_MS = 5_000;
 const baseUrl = () => location.href.split('#')[0]!;
@@ -20,6 +23,7 @@ export function startApp(root: HTMLElement): void {
 class App {
   private shownKey = '';
   private shown: Screen<SessionState> | null = null;
+  private overlay: Screen<SessionState> | null = null;
   private last: SessionState | null = null;
 
   constructor(private readonly root: HTMLElement) {}
@@ -68,6 +72,7 @@ class App {
 
   private host(room: HostRoom, transport: PeerHostTransport, emails: string[]): void {
     let online = false;
+    let admin: AdminState = { waiting: [], freeSeats: [] };
     const opened = () => {
       online = true;
       this.refresh();
@@ -81,7 +86,16 @@ class App {
       online: () => online,
       start: () => room.startGame(),
       remove: (id) => room.removePlayer(id),
+      admin: () => admin,
+      assign: (requestId, playerId) => room.assignSeat(requestId, playerId),
+      end: () => {
+        if (confirm(texts.endQuestion)) room.endEvening();
+      },
     };
+    room.onAdmin((next) => {
+      admin = next;
+      this.refresh();
+    });
     this.run(new GuestSession({ transport: room.localTransport(), store: localStorage, roomId: room.roomId, seat: room.hostSeat }), tools);
   }
 
@@ -94,21 +108,27 @@ class App {
   // --- Anzeige ---
 
   private run(session: GuestSession, host: HostTools | null): void {
+    const overlay = interruption(host);
+    this.overlay = overlay;
     session.onChange((state) => {
       this.last = state;
       const [key, create] = this.screenFor(state, session, host);
       if (key !== this.shownKey || !this.shown) {
         this.shownKey = key;
         this.shown = create();
-        this.root.replaceChildren(this.shown.el);
+        this.root.replaceChildren(this.shown.el, overlay.el);
       }
       this.shown.update(state);
+      overlay.update(state);
+      keepAwake(state.status !== 'closed' && state.view !== null);
     });
     session.start();
   }
 
   private refresh(): void {
-    if (this.last) this.shown?.update(this.last);
+    if (!this.last) return;
+    this.shown?.update(this.last);
+    this.overlay?.update(this.last);
   }
 
   private screenFor(state: SessionState, session: GuestSession, host: HostTools | null): [string, () => Screen<SessionState>] {
@@ -116,7 +136,8 @@ class App {
     if (state.status === 'need-name') return ['name', () => nameScreen((name) => session.join(name))];
     if (state.status === 'wait-seat') return ['seat', () => messageScreen(() => [texts.waitSeatTitle, texts.waitSeatHint])];
     if (!state.view) return ['connecting', () => messageScreen(connectionText)];
-    if (state.view.phase !== 'lobby') return ['board', () => boardScreen(session)];
+    if (state.view.phase === 'finished') return ['result', () => onView(resultScreen(host))];
+    if (state.view.phase === 'playing') return ['board', () => boardScreen(session, host && host.end)];
     return ['lobby', () => onView(lobbyScreen(host))];
   }
 }

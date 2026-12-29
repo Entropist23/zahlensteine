@@ -1,3 +1,4 @@
+import type { AdminState } from '../host/host-room';
 import type { PlayerView } from '../net/protocol';
 import { button, field, h, type Screen } from './dom';
 import { mailtoLink } from './invite';
@@ -9,6 +10,21 @@ export interface HostTools {
   online: () => boolean;
   start: () => void;
   remove: (playerId: string) => void;
+  admin: () => AdminState;
+  assign: (requestId: string, playerId: string) => void;
+  end: () => void;
+}
+
+export function copyButton(link: string, before: () => void = () => {}): HTMLButtonElement {
+  const el = button(texts.copyLink, () => {
+    before();
+    const done = () => {
+      el.textContent = texts.copied;
+      setTimeout(() => (el.textContent = texts.copyLink), 2_000);
+    };
+    navigator.clipboard?.writeText(link).then(done, () => {});
+  });
+  return el;
 }
 
 export function lobbyScreen(host: HostTools | null): Screen<PlayerView> {
@@ -17,15 +33,8 @@ export function lobbyScreen(host: HostTools | null): Screen<PlayerView> {
   const mail = h('a', { className: 'button primary' }, texts.openMail);
   const offline = h('p', { className: 'error', role: 'status' }, texts.roomOffline);
   const link = h('input', { readOnly: true, value: host?.link ?? '', onfocus: () => link.select() });
-  const copy = button(texts.copyLink, () => {
-    link.select();
-    const done = () => {
-      copy.textContent = texts.copied;
-      setTimeout(() => (copy.textContent = texts.copyLink), 2_000);
-    };
-    // Ohne Erlaubnis bleibt der Link markiert und lässt sich von Hand kopieren.
-    navigator.clipboard?.writeText(link.value).then(done, () => {});
-  });
+  // Ohne Erlaubnis zum Kopieren bleibt der Link markiert und lässt sich von Hand kopieren.
+  const copy = copyButton(link.value, () => link.select());
 
   const el = h(
     'main', { className: 'page' },
