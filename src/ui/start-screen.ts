@@ -12,6 +12,8 @@ export interface StartChoice {
 export function startScreen(o: {
   hasSave: boolean;
   badLink: boolean;
+  /** Wird sichtbar, sobald eine neue Version bereitliegt. */
+  updateNotice: HTMLElement;
   onResume: () => void;
   onDiscard: () => void;
   onOpen: (choice: StartChoice) => void;
@@ -49,6 +51,7 @@ export function startScreen(o: {
     'main', { className: 'page' },
     h('header', {}, h('h1', {}, APP_NAME), h('p', {}, texts.tagline)),
     o.badLink && h('p', { className: 'error', role: 'alert' }, texts.badLink),
+    o.updateNotice,
     saved,
     h(
       'form', { className: 'card', onsubmit: submit },

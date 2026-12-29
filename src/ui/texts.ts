@@ -49,6 +49,8 @@ export const texts = {
   turnTimes: { 60: '1 Minute', 120: '2 Minuten', none: 'ohne Limit' },
   openGame: 'Spiel eröffnen',
   badLink: 'Dieser Einladungslink ist unvollständig. Öffne ihn noch einmal direkt aus der E-Mail.',
+  newVersion: 'Es gibt eine neue Version.',
+  reload: 'Neu laden',
   savedGame: 'Du hast ein angefangenes Spiel.',
   resume: 'Weiterspielen',
   discard: 'Verwerfen',

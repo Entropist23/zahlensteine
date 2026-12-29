@@ -1,3 +1,4 @@
+import { registerSW } from 'virtual:pwa-register';
 import { GuestSession, type SessionState } from '../client/guest-session';
 import { HostRoom, type AdminState } from '../host/host-room';
 import { SAVE_KEY, loadSave } from '../host/save';
@@ -23,12 +24,18 @@ export function startApp(root: HTMLElement): void {
 class App {
   private shownKey = '';
   private shown: Screen<SessionState> | null = null;
+  private readonly updateNotice = h('section', { className: 'notice', hidden: true });
   private overlay: Screen<SessionState> | null = null;
   private last: SessionState | null = null;
 
   constructor(private readonly root: HTMLElement) {}
 
   start(): void {
+    const update = registerSW({ onNeedRefresh: () => (this.updateNotice.hidden = false) });
+    this.updateNotice.append(
+      h('p', {}, texts.newVersion),
+      h('div', { className: 'row' }, button(texts.reload, () => void update(true), 'primary')),
+    );
     addEventListener('hashchange', () => location.reload());
     const roomId = roomIdFromHash(location.hash);
     const save = loadSave(localStorage);
@@ -42,6 +49,7 @@ class App {
       startScreen({
         hasSave: loadSave(localStorage) !== null,
         badLink,
+        updateNotice: this.updateNotice,
         onResume: () => this.resume(),
         onDiscard: () => {
           localStorage.removeItem(SAVE_KEY);
