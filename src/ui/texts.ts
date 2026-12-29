@@ -1,0 +1,78 @@
+import type { MoveError } from '../game/game';
+import type { CloseReason } from '../net/protocol';
+import type { ConnectProblem } from '../net/transport';
+
+export const APP_NAME = 'Zahlensteine';
+
+export const moveErrors: Record<MoveError, string> = {
+  'nothing-played': 'Lege mindestens einen eigenen Stein aus oder ziehe.',
+  'invalid-set': 'Eine Kombination ist noch nicht gültig.',
+  'table-tile-missing': 'Alle Steine vom Tisch müssen wieder ausliegen.',
+  'foreign-tile': 'Dieser Zug passt nicht zum Spielstand.',
+  'meld-touched-table': 'Beim ersten Auslegen zählen nur eigene Steine. Der Tisch bleibt unverändert.',
+  'meld-too-low': 'Beim ersten Auslegen brauchst du mindestens 30 Punkte.',
+  'not-your-turn': 'Du bist gerade nicht am Zug.',
+  'game-over': 'Die Partie ist schon zu Ende.',
+};
+
+export const closeReasons: Record<CloseReason, string> = {
+  version: 'Deine App-Version passt nicht zu der des Gastgebers. Bitte neu laden.',
+  full: 'Die Runde ist schon voll.',
+  removed: 'Der Gastgeber hat dich aus dem Spiel genommen.',
+  ended: 'Der Gastgeber hat den Spielabend beendet.',
+  replaced: 'Das Spiel ist in einem anderen Fenster geöffnet.',
+};
+
+export const problems: Record<ConnectProblem, { title: string; hint: string }> = {
+  'host-unavailable': {
+    title: 'Warte auf den Gastgeber',
+    hint: 'Das Spiel ist bei ihm gerade nicht geöffnet. Sobald er da ist, geht es von selbst weiter.',
+  },
+  'broker-down': {
+    title: 'Keine Verbindung ins Internet',
+    hint: 'Entweder bist du offline oder der Vermittlungsdienst ist gestört. Die App versucht es weiter.',
+  },
+  blocked: {
+    title: 'Dein Netz lässt die Verbindung nicht zu',
+    hint: 'Wechsle zwischen WLAN und Mobilfunk. Die App versucht es weiter.',
+  },
+};
+
+export const texts = {
+  yourName: 'Dein Name',
+  tagline: 'Gruppen und Reihen legen, zu zweit bis zu viert.',
+  email: (n: number) => `E-Mail ${n}`,
+  emailHint: 'Adressen gehen nur an dein Mailprogramm und werden nicht gespeichert.',
+  invalidEmail: (list: string[]) =>
+    list.length === 1 ? `Diese Adresse stimmt nicht: ${list[0]}` : `Diese Adressen stimmen nicht: ${list.join(', ')}`,
+  turnTime: 'Zugzeit',
+  turnTimes: { 60: '1 Minute', 120: '2 Minuten', none: 'ohne Limit' },
+  openGame: 'Spiel eröffnen',
+  badLink: 'Dieser Einladungslink ist unvollständig. Öffne ihn noch einmal direkt aus der E-Mail.',
+  savedGame: 'Du hast ein angefangenes Spiel.',
+  resume: 'Weiterspielen',
+  discard: 'Verwerfen',
+  discardQuestion: 'Angefangenes Spiel wirklich verwerfen?',
+  joinTitle: 'Du bist eingeladen',
+  join: 'Mitspielen',
+  connecting: 'Verbinde …',
+  waitSeatTitle: 'Die Partie läuft schon',
+  waitSeatHint: 'Der Gastgeber kann dir deinen Platz zurückgeben. Sonst spielst du ab der nächsten Partie mit, wenn ein Platz frei ist.',
+  lobbyTitle: 'Warteraum',
+  waitForStart: 'Der Gastgeber startet, sobald alle da sind.',
+  inviteLink: 'Einladungslink',
+  openMail: 'Einladung per E-Mail öffnen',
+  copyLink: 'Link kopieren',
+  copied: 'Kopiert',
+  keepOpen: 'Lass die App geöffnet, solange ihr spielt.',
+  roomOffline: 'Noch nicht erreichbar: Die App versucht weiter, die Verbindung ins Internet aufzubauen.',
+  removePlayer: (name: string) => `${name} entfernen`,
+  start: 'Spiel starten',
+  host: 'Gastgeber',
+  you: 'du',
+  away: 'getrennt',
+  toStart: 'Zum Startbildschirm',
+  mailSubject: (host: string) => `${host} lädt dich zu ${APP_NAME} ein`,
+  mailBody: (host: string, link: string) =>
+    `Hallo,\r\n\r\n${host} möchte mit dir ${APP_NAME} spielen. Öffne diesen Link auf dem Handy oder am PC:\r\n\r\n${link}\r\n\r\nDu brauchst kein Konto. Gib einfach deinen Namen ein.\r\n`,
+};
