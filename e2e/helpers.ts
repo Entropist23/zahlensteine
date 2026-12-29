@@ -31,3 +31,17 @@ export async function startGame(browser: Browser, names: string[], turnLimit?: s
   await pages[0]!.getByRole('button', { name: 'Spiel starten' }).click();
   return { pages, link };
 }
+
+export const myTurn = (page: Page) => page.getByText('Du bist dran');
+
+/** Sortiert die Seiten: zuerst, wer am Zug ist. */
+export async function byTurn(pages: Page[]): Promise<{ active: Page; others: Page[] }> {
+  await expect
+    .poll(async () => (await Promise.all(pages.map((p) => myTurn(p).isVisible()))).filter(Boolean).length)
+    .toBe(1);
+  const flags = await Promise.all(pages.map((p) => myTurn(p).isVisible()));
+  return { active: pages[flags.indexOf(true)]!, others: pages.filter((_, i) => !flags[i]) };
+}
+
+export const rackTiles = (page: Page) => page.locator('.rack .tile');
+export const tableTiles = (page: Page) => page.locator('.table .tile');

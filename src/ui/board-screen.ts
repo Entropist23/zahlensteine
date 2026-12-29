@@ -1,0 +1,175 @@
+import type { GuestSession, SessionState } from '../client/guest-session';
+import type { PlayerView } from '../net/protocol';
+import { setValue } from '../rules/sets';
+import type { TileId } from '../rules/tiles';
+import { checkTurn } from '../rules/turn';
+import { moveTile, resetBoard, sortRack, syncBoard, type Board, type DropTarget } from './board-model';
+import { button, h, type Screen } from './dom';
+import { enableDrag } from './drag';
+import { moveErrors, texts } from './texts';
+import { tileView } from './tile-view';
+
+const MESSAGE_MS = 4_000;
+
+function clock(ms: number): string {
+  const seconds = Math.ceil(ms / 1000);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+export function boardScreen(session: GuestSession): Screen<SessionState> {
+  let view: PlayerView | null = null;
+  let online = false;
+  let board: Board | null = null;
+  let receivedAt = 0;
+  let dragging = false;
+  /** Stand, der während des Ziehens eintraf. */
+  let pending: SessionState | null = null;
+  let lastReject = 0;
+  let messageTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const players = h('div', { className: 'seats' });
+  const pool = h('span', { className: 'pool' });
+  const table = h('section', { className: 'table' });
+  const status = h('span', { className: 'status' });
+  const message = h('p', { className: 'message', role: 'alert', hidden: true });
+  const rack = h('section', { className: 'rack' });
+  const reset = button(texts.reset, () => change(resetBoard(board!)));
+  const draw = button(texts.draw, () => session.draw());
+  const end = button(texts.endTurn, () => endTurn(), 'primary');
+
+  const el = h(
+    'main', { className: 'board' },
+    h('header', { className: 'top' }, players, pool),
+    table,
+    message,
+    h(
+      'div', { className: 'bar' },
+      status,
+      button(texts.sortNumbers, () => sort('number')),
+      button(texts.sortColors, () => sort('color')),
+      reset, draw, end,
+    ),
+    rack,
+    h('div', { className: 'rotate' }, h('p', {}, texts.rotate)),
+  );
+
+  const myTurn = () => view?.phase === 'playing' && view.currentId === view.you && !view.paused && online;
+  const laidOut = () => board!.table.flat().filter((id) => board!.own.includes(id));
+
+  function say(text: string): void {
+    message.textContent = text;
+    message.hidden = false;
+    clearTimeout(messageTimer);
+    messageTimer = setTimeout(() => (message.hidden = true), MESSAGE_MS);
+  }
+
+  function change(next: Board): void {
+    const tableChanged = JSON.stringify(next.table) !== JSON.stringify(board!.table);
+    board = next;
+    if (tableChanged) session.sendDraft(next.table);
+    render();
+  }
+
+  function sort(by: 'number' | 'color'): void {
+    if (board) change({ ...board, rack: sortRack(board.rack, by) });
+  }
+
+  function endTurn(): void {
+    const me = view!.players.find((p) => p.id === view!.you)!;
+    const check = checkTurn({ before: board!.base, after: board!.table, rack: board!.own, hasMelded: me.hasMelded });
+    if (check.ok) session.play(board!.table);
+    else say(moveErrors[check.reason]);
+  }
+
+  function drop(tile: TileId, target: DropTarget | null): void {
+    dragging = false;
+    const turn = board!.turn;
+    if (pending) {
+      const state = pending;
+      pending = null;
+      take(state);
+    }
+    // Hat inzwischen der Zug gewechselt, passt das Ziel auf dem Tisch nicht mehr.
+    const allowed = target && (myTurn() && board!.turn === turn ? true : target.to === 'rack' && board!.rack.includes(tile));
+    if (allowed) change(moveTile(board!, tile, target));
+    else render();
+  }
+
+  enableDrag(el, {
+    canDrag: (tile) => board !== null && (myTurn() || board.rack.includes(tile)),
+    onStart: () => (dragging = true),
+    onEnd: drop,
+  });
+
+  function take(state: SessionState): void {
+    online = state.status === 'connected';
+    if (state.view && state.view !== view) {
+      view = state.view;
+      receivedAt = Date.now();
+      board = syncBoard(board, view);
+    }
+    if (state.reject && state.reject.at !== lastReject) {
+      lastReject = state.reject.at;
+      say(moveErrors[state.reject.reason] ?? moveErrors['foreign-tile']);
+    }
+  }
+
+  function renderStatus(): void {
+    if (!view) return;
+    const mine = view.currentId === view.you;
+    const name = view.players.find((p) => p.id === view!.currentId)?.name ?? '';
+    const running = view.msLeft !== null && !view.paused;
+    const left = view.msLeft === null ? null : Math.max(0, view.msLeft - (running ? Date.now() - receivedAt : 0));
+    status.textContent = (mine ? texts.yourTurn : texts.theirTurn(name)) + (left === null ? '' : ` · ${clock(left)}`);
+    status.classList.toggle('mine', mine);
+    status.classList.toggle('urgent', mine && left !== null && left <= 10_000);
+  }
+
+  function render(): void {
+    if (!view || !board) return;
+    const { own } = board;
+    const me = view.players.find((p) => p.id === view!.you);
+    players.replaceChildren(
+      ...view.players.map((p) =>
+        h(
+          'span', { className: `seat${p.id === view!.currentId ? ' current' : ''}${p.active && p.connected ? '' : ' away'}` },
+          h('span', { className: 'name' }, p.name),
+          h('b', {}, p.active ? String(p.tileCount) : '–'),
+        ),
+      ),
+    );
+    pool.textContent = texts.pool(view.poolCount);
+    const hint = me?.hasMelded ? texts.emptyTable : texts.firstMeld;
+    table.replaceChildren(
+      ...board.table.map((set, index) =>
+        h(
+          'div', { className: `set${setValue(set) === null ? ' invalid' : ''}`, data: { index: String(index) } },
+          ...set.map((id) => tileView(id, view!.currentId === view!.you && own.includes(id) ? 'fresh' : '')),
+        ),
+      ),
+      ...(board.table.length ? [] : [h('p', { className: 'empty' }, hint)]),
+    );
+    rack.replaceChildren(...board.rack.map((id) => tileView(id)));
+
+    const can = myTurn();
+    reset.disabled = !can || JSON.stringify(board.table) === JSON.stringify(board.base);
+    draw.textContent = view.poolCount ? texts.draw : texts.pass;
+    draw.disabled = !can || laidOut().length > 0;
+    end.disabled = !can;
+    renderStatus();
+  }
+
+  const ticker = setInterval(() => (el.isConnected ? renderStatus() : clearInterval(ticker)), 250);
+
+  return {
+    el,
+    update(state) {
+      if (dragging) {
+        pending = state;
+        return;
+      }
+      take(state);
+      render();
+    },
+  };
+}

@@ -2,6 +2,7 @@ import { GuestSession, type SessionState } from '../client/guest-session';
 import { HostRoom } from '../host/host-room';
 import { SAVE_KEY, loadSave } from '../host/save';
 import { PeerGuestTransport, PeerHostTransport } from '../net/peer-transport';
+import { boardScreen } from './board-screen';
 import { button, field, h, type Screen } from './dom';
 import { inviteLink, newRoomId, roomIdFromHash } from './invite';
 import { lobbyScreen, type HostTools } from './lobby-screen';
@@ -115,6 +116,7 @@ class App {
     if (state.status === 'need-name') return ['name', () => nameScreen((name) => session.join(name))];
     if (state.status === 'wait-seat') return ['seat', () => messageScreen(() => [texts.waitSeatTitle, texts.waitSeatHint])];
     if (!state.view) return ['connecting', () => messageScreen(connectionText)];
+    if (state.view.phase !== 'lobby') return ['board', () => boardScreen(session)];
     return ['lobby', () => onView(lobbyScreen(host))];
   }
 }
