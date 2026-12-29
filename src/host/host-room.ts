@@ -9,7 +9,10 @@ import {
 } from '../net/protocol';
 import type { Connection, GuestTransport, HostTransport } from '../net/transport';
 import type { Table } from '../rules/tiles';
-import { SAVE_KEY, loadSave, writeSave, type HostSave, type KeyValueStore, type Seat, type TurnSeconds } from './save';
+import {
+  OWNER_KEY, SAVE_KEY, claimSave, loadSave, ownsSave, writeSave,
+  type HostSave, type KeyValueStore, type Seat, type TurnSeconds,
+} from './save';
 
 export type { KeyValueStore, TurnSeconds } from './save';
 
@@ -36,26 +39,33 @@ interface Client {
 const SILENCE_MS = 15_000;
 const CHECK_MS = 5_000;
 const MAX_NAME = 20;
+const TICK_MS = 1_000;
+/** Längere Lücken heißen: Das Gerät war eingefroren. Sie zählen nicht zur Zugzeit. */
+const MAX_TICK_MS = 2 * TICK_MS;
 
 /** Der Raum auf dem Gerät des Gastgebers. Nur er prüft Züge und verteilt den Stand. */
 export class HostRoom {
   private clients = new Set<Client>();
   private state: HostSave;
   private adminCb: (a: AdminState) => void = () => {};
-  /** Zeitpunkt, seit dem die Zugzeit läuft; null = steht. */
-  private runningSince: number | null = null;
+  /** Letzter Takt der laufenden Zugzeit; null = steht. */
+  private lastTick: number | null = null;
   private turnTimer: ReturnType<typeof setTimeout> | undefined;
   private lastCheck = 0;
   private checkTimer: ReturnType<typeof setInterval> | undefined;
   private ended = false;
   private readonly deps: Deps;
+  private readonly owner: string;
 
-  constructor(o: Deps & ({ roomId: string; hostName: string; turnSeconds: TurnSeconds } | { save: HostSave })) {
+  constructor(o: Deps & ({ roomId: string; hostName: string; turnSeconds: TurnSeconds } | { save: HostSave; owner: string })) {
     this.deps = o;
     if ('save' in o) {
       this.state = o.save;
+      this.owner = o.owner;
       return;
     }
+    this.owner = o.randomId();
+    claimSave(o.store, this.owner);
     const host: Seat = { playerId: o.randomId(), token: o.randomId(), name: cleanName(o.hostName) || 'Gastgeber' };
     this.state = {
       version: 1, roomId: o.roomId, hostId: host.playerId, turnSeconds: o.turnSeconds,
@@ -64,8 +74,11 @@ export class HostRoom {
   }
 
   static restore(o: Deps): HostRoom | null {
+    // Erst übernehmen, dann lesen: Ein älteres Fenster schreibt danach nichts mehr.
+    const owner = o.randomId();
+    claimSave(o.store, owner);
     const save = loadSave(o.store);
-    return save && new HostRoom({ ...o, save });
+    return save && new HostRoom({ ...o, save, owner });
   }
 
   get roomId(): string {
@@ -123,12 +136,33 @@ export class HostRoom {
     this.commit();
   }
 
-  endEvening(): void {
+  /** Gibt auf, wenn ein neueres Fenster das Spiel übernommen hat. */
+  checkOwner(): boolean {
+    if (this.ended) return false;
+    if (ownsSave(this.deps.store, this.owner)) return true;
+    this.shutDown();
+    for (const client of [...this.clients]) {
+      if (client.local) this.dismiss(client, 'replaced');
+      // Gäste erfahren keinen Grund, damit sie sich mit dem neuen Fenster verbinden.
+      else client.conn.close();
+    }
+    this.clients.clear();
+    this.deps.transport.close();
+    return false;
+  }
+
+  private shutDown(): void {
     this.ended = true;
     this.stopClock();
     clearInterval(this.checkTimer);
+  }
+
+  endEvening(): void {
+    if (!this.checkOwner()) return;
+    this.shutDown();
     for (const client of [...this.clients]) this.dismiss(client, 'ended');
     this.deps.store.removeItem(SAVE_KEY);
+    this.deps.store.removeItem(OWNER_KEY);
     this.deps.transport.close();
   }
 
@@ -273,22 +307,28 @@ export class HostRoom {
 
   private stopClock(): void {
     this.state.turnLeft = this.msLeft();
-    this.runningSince = null;
+    this.lastTick = null;
     clearTimeout(this.turnTimer);
   }
 
   private msLeft(): number | null {
     const { turnLeft } = this.state;
-    if (turnLeft === null || this.runningSince === null) return turnLeft;
-    return Math.max(0, turnLeft - (Date.now() - this.runningSince));
+    if (turnLeft === null || this.lastTick === null) return turnLeft;
+    return Math.max(0, turnLeft - Math.min(Date.now() - this.lastTick, MAX_TICK_MS));
   }
 
   private syncClock(): void {
     const shouldRun = this.state.turnLeft !== null && this.playing && !this.isPaused();
     if (!shouldRun) return this.stopClock();
-    if (this.runningSince !== null) return;
-    this.runningSince = Date.now();
-    this.turnTimer = setTimeout(() => this.onTimeUp(), this.state.turnLeft!);
+    if (this.lastTick === null) this.tick();
+  }
+
+  private tick(): void {
+    const left = this.msLeft()!;
+    if (left <= 0) return this.onTimeUp();
+    this.state.turnLeft = left;
+    this.lastTick = Date.now();
+    this.turnTimer = setTimeout(() => this.tick(), Math.min(TICK_MS, left));
   }
 
   private onTimeUp(): void {
@@ -303,6 +343,7 @@ export class HostRoom {
 
   /** Nach jeder Änderung: Uhr anpassen, speichern, alle informieren. */
   private commit(): void {
+    if (!this.checkOwner()) return;
     this.syncClock();
     writeSave(this.deps.store, { ...this.state, turnLeft: this.msLeft() });
     for (const client of this.clients) {

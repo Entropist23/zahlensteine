@@ -29,8 +29,16 @@ export function boardScreen(session: GuestSession, onQuit: (() => void) | null):
 
   const players = h('div', { className: 'seats' });
   const pool = h('span', { className: 'pool' });
-  const table = h('section', { className: 'table' });
-  const status = h('span', { className: 'status' });
+  const table = h('section', { className: 'table', onscroll: () => renderScroll() });
+  const scrollBy = (direction: number) => () => table.scrollBy({ top: direction * table.clientHeight * 0.7, behavior: 'smooth' });
+  const up = button('▲', scrollBy(-1));
+  const down = button('▼', scrollBy(1));
+  up.ariaLabel = texts.scrollUp;
+  down.ariaLabel = texts.scrollDown;
+  const scroller = h('div', { className: 'scroller' }, up, down);
+  const turnName = h('span', { className: 'who' });
+  const time = h('span', { className: 'time' });
+  const status = h('span', { className: 'status' }, turnName, time);
   const message = h('p', { className: 'message', role: 'alert', hidden: true });
   const rack = h('section', { className: 'rack' });
   const reset = button(texts.reset, () => change(resetBoard(board!)));
@@ -40,7 +48,7 @@ export function boardScreen(session: GuestSession, onQuit: (() => void) | null):
   const el = h(
     'main', { className: 'board' },
     h('header', { className: 'top' }, players, h('div', { className: 'row' }, pool, onQuit && button(texts.endEvening, onQuit, 'quiet'))),
-    table,
+    h('div', { className: 'area' }, table, scroller),
     message,
     h(
       'div', { className: 'bar' },
@@ -96,6 +104,7 @@ export function boardScreen(session: GuestSession, onQuit: (() => void) | null):
   }
 
   enableDrag(el, {
+    scrollArea: table,
     canDrag: (tile) => board !== null && (myTurn() || board.rack.includes(tile)),
     onStart: () => (dragging = true),
     onEnd: drop,
@@ -120,7 +129,8 @@ export function boardScreen(session: GuestSession, onQuit: (() => void) | null):
     const name = view.players.find((p) => p.id === view!.currentId)?.name ?? '';
     const running = view.msLeft !== null && !view.paused;
     const left = view.msLeft === null ? null : Math.max(0, view.msLeft - (running ? Date.now() - receivedAt : 0));
-    status.textContent = (mine ? texts.yourTurn : texts.theirTurn(name)) + (left === null ? '' : ` · ${clock(left)}`);
+    turnName.textContent = mine ? texts.yourTurn : texts.theirTurn(name);
+    time.textContent = left === null ? '' : clock(left);
     status.classList.toggle('mine', mine);
     status.classList.toggle('urgent', mine && left !== null && left <= 10_000);
   }
@@ -156,7 +166,16 @@ export function boardScreen(session: GuestSession, onQuit: (() => void) | null):
     draw.textContent = view.poolCount ? texts.draw : texts.pass;
     draw.disabled = !can || laidOut().length > 0;
     end.disabled = !can;
+    // Tischsteine, die sich nicht ziehen lassen, geben das Wischen zum Scrollen frei.
+    el.classList.toggle('movable', can);
     renderStatus();
+    requestAnimationFrame(renderScroll);
+  }
+
+  function renderScroll(): void {
+    scroller.hidden = table.scrollHeight <= table.clientHeight + 1;
+    up.disabled = table.scrollTop <= 0;
+    down.disabled = table.scrollTop + table.clientHeight >= table.scrollHeight - 1;
   }
 
   const ticker = setInterval(() => (el.isConnected ? renderStatus() : clearInterval(ticker)), 250);

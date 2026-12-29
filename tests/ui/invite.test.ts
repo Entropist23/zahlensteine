@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { problems } from '../../src/ui/texts';
 import { inviteLink, mailtoLink, newRoomId, parseEmails, roomIdFromHash } from '../../src/ui/invite';
 
 const id = 'zs-' + 'a'.repeat(32);
@@ -23,4 +24,9 @@ test('Mail mit Umlauten und Sonderzeichen', () => {
 test('Adressen', () => {
   expect(parseEmails([' a@x.test ', '', 'kaputt'])).toEqual({ ok: ['a@x.test'], invalid: ['kaputt'] });
   expect(parseEmails(['a@x.test?cc=b@x.test']).ok).toEqual([]);
+});
+test('ohne Verbindung wird zuerst der Gastgeber als Ursache genannt', () => {
+  const { title, hint } = problems.blocked;
+  expect(title).toContain('Gastgeber');
+  expect(hint.indexOf('App')).toBeLessThan(hint.indexOf('WLAN'));
 });

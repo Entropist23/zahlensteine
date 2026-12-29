@@ -232,6 +232,16 @@ describe('Zugzeit', () => {
     await vi.advanceTimersByTimeAsync(6_100);
     expect([host.view.rack.length, host.view.currentId, host.view.draft]).toEqual([5, ben!.view.you, null]);
   });
+  test('hält an, solange das Gerät des Gastgebers eingefroren ist', async () => {
+    const { host, guests: [ben] } = await rigged({ racks: racks2 });
+    await vi.advanceTimersByTimeAsync(4_000);
+    vi.setSystemTime(Date.now() + 90_000);
+    await vi.advanceTimersByTimeAsync(1_000);
+    ben!.conn.close();
+    await flush();
+    expect(host.view.currentId).toBe(host.view.you);
+    expect(host.view.msLeft).toBeGreaterThan(50_000);
+  });
   test('ohne Limit läuft nichts ab', async () => {
     const { host } = await rigged({ racks: racks2, turnSeconds: null });
     expect(host.view.msLeft).toBeNull();
@@ -348,6 +358,22 @@ describe('Speichern', () => {
     };
     await host.send({ type: 'draw', turn: host.view.turnNumber });
     expect(host.view.rack.length).toBe(3);
+  });
+});
+
+describe('zweites Fenster des Gastgebers', () => {
+  test('das neuere übernimmt den aktuellen Stand, das ältere gibt auf und schreibt nichts mehr', async () => {
+    const { host, guests: [ben], seats } = await rigged({ racks: racks2 });
+    await host.send({ type: 'draw', turn: host.view.turnNumber });
+    const { host: newer } = await openRoom(60, HostRoom.restore(common())!);
+    expect(newer.view.rack.length).toBe(3);
+    await ben!.send({ type: 'draw', turn: newer.view.turnNumber });
+    expect([host.closeReason, ben!.closeReason, ben!.closed]).toEqual(['replaced', undefined, true]);
+    const back = await join('', seats[0]!);
+    await back.send({ type: 'draw', turn: back.view.turnNumber });
+    await vi.advanceTimersByTimeAsync(6_000);
+    const save = JSON.parse(store.getItem(SAVE_KEY)!) as HostSave;
+    expect(save.game!.players.map((p) => p.rack.length)).toEqual([3, 3]);
   });
 });
 

@@ -46,6 +46,22 @@ export function loadSave(store: KeyValueStore): HostSave | null {
   }
 }
 
+/** Nennt das Fenster, dem der gespeicherte Stand gehört. Das zuletzt geöffnete gewinnt. */
+export const OWNER_KEY = 'zahlensteine.host.owner';
+
+export function claimSave(store: KeyValueStore, owner: string): void {
+  try {
+    store.setItem(OWNER_KEY, owner);
+  } catch {
+    // Ohne Speicher gibt es auch keinen Stand, um den sich zwei Fenster streiten.
+  }
+}
+
+export function ownsSave(store: KeyValueStore, owner: string): boolean {
+  const current = store.getItem(OWNER_KEY);
+  return current === null || current === owner;
+}
+
 export function writeSave(store: KeyValueStore, save: HostSave): void {
   try {
     store.setItem(SAVE_KEY, JSON.stringify(save));

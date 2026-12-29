@@ -47,7 +47,7 @@ class App {
   private showStart(badLink = false): void {
     this.root.replaceChildren(
       startScreen({
-        hasSave: loadSave(localStorage) !== null,
+        hasSave: () => loadSave(localStorage) !== null,
         badLink,
         updateNotice: this.updateNotice,
         onResume: () => this.resume(),
@@ -79,6 +79,7 @@ class App {
   }
 
   private host(room: HostRoom, transport: PeerHostTransport, emails: string[]): void {
+    addEventListener('storage', () => room.checkOwner());
     let online = false;
     let admin: AdminState = { waiting: [], freeSeats: [] };
     const opened = () => {

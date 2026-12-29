@@ -49,6 +49,7 @@ export class PeerHostTransport implements HostTransport {
   async open(roomId: string): Promise<void> {
     const until = Date.now() + ID_RETRY_FOR_MS;
     for (;;) {
+      if (this.closed) return;
       const error = await this.tryOpen(roomId);
       if (!error) return;
       if (error !== 'unavailable-id' || Date.now() >= until) throw new ConnectError('broker-down');

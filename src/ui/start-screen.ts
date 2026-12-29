@@ -10,7 +10,7 @@ export interface StartChoice {
 }
 
 export function startScreen(o: {
-  hasSave: boolean;
+  hasSave: () => boolean;
   badLink: boolean;
   /** Wird sichtbar, sobald eine neue Version bereitliegt. */
   updateNotice: HTMLElement;
@@ -34,6 +34,7 @@ export function startScreen(o: {
     const { ok, invalid } = parseEmails(mails.map((m) => m.value));
     error.textContent = invalid.length ? texts.invalidEmail(invalid) : '';
     if (invalid.length || !name.value.trim()) return;
+    if (o.hasSave() && !confirm(texts.overwriteQuestion)) return;
     const turnSeconds = time.value === 'none' ? null : (Number(time.value) as TurnSeconds);
     o.onOpen({ hostName: name.value, emails: ok, turnSeconds });
   };
@@ -41,7 +42,7 @@ export function startScreen(o: {
   const discard = () => {
     if (confirm(texts.discardQuestion)) o.onDiscard();
   };
-  const saved = o.hasSave && h(
+  const saved = o.hasSave() && h(
     'section', { className: 'notice' },
     h('p', {}, texts.savedGame),
     h('div', { className: 'row' }, button(texts.resume, o.onResume, 'primary'), button(texts.discard, discard)),

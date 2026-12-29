@@ -33,8 +33,8 @@ export const problems: Record<ConnectProblem, { title: string; hint: string }> =
     hint: 'Entweder bist du offline oder der Vermittlungsdienst ist gestört. Die App versucht es weiter.',
   },
   blocked: {
-    title: 'Dein Netz lässt die Verbindung nicht zu',
-    hint: 'Wechsle zwischen WLAN und Mobilfunk. Die App versucht es weiter.',
+    title: 'Der Gastgeber antwortet nicht',
+    hint: 'Vielleicht hat er die App gerade nicht offen. Bleibt es dabei, blockiert ein Netz die Verbindung: Wechselt zwischen WLAN und Mobilfunk. Die App versucht es weiter.',
   },
 };
 
@@ -82,6 +82,9 @@ export const texts = {
   draw: 'Ziehen',
   pass: 'Passen',
   endTurn: 'Zug beenden',
+  scrollUp: 'Tisch nach oben',
+  scrollDown: 'Tisch nach unten',
+  overwriteQuestion: 'Du hast ein angefangenes Spiel. Durch ein neues verwerfen?',
   emptyTable: 'Zieh Steine von deinem Brett hierher.',
   firstMeld: 'Erstes Auslegen: mindestens 30 Punkte aus eigenen Steinen.',
   rotate: 'Bitte dreh dein Handy quer.',

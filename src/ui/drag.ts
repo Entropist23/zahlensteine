@@ -2,6 +2,8 @@ import type { TileId } from '../rules/tiles';
 import type { DropTarget } from './board-model';
 
 const START_PX = 6;
+const EDGE_PX = 36;
+const SCROLL_PX = 6;
 
 /** Position in einer Steinreihe, auch wenn sie über mehrere Zeilen läuft. */
 function positionIn(container: Element, x: number, y: number): number {
@@ -24,12 +26,24 @@ function targetAt(root: HTMLElement, x: number, y: number): DropTarget | null {
 }
 
 /** Ziehen mit Finger oder Maus. */
-export function enableDrag(root: HTMLElement, o: { canDrag: (tile: TileId) => boolean; onStart: () => void; onEnd: (tile: TileId, target: DropTarget | null) => void }): void {
-  let drag: { pointer: number; tile: TileId; el: HTMLElement; ghost: HTMLElement | null; x: number; y: number } | null = null;
+export function enableDrag(root: HTMLElement, o: { scrollArea: HTMLElement; canDrag: (tile: TileId) => boolean; onStart: () => void; onEnd: (tile: TileId, target: DropTarget | null) => void }): void {
+  let drag: { pointer: number; tile: TileId; el: HTMLElement; ghost: HTMLElement | null; x: number; y: number; at: { x: number; y: number } } | null = null;
 
   const highlight = (target: DropTarget | null) => {
     root.querySelector('.drop')?.classList.remove('drop');
     if (target?.to === 'set') root.querySelector(`.set[data-index="${target.index}"]`)?.classList.add('drop');
+  };
+
+  /** Hält man einen Stein an den oberen oder unteren Rand des Tisches, scrollt er. */
+  const edgeScroll = () => {
+    if (!drag) return;
+    const box = o.scrollArea.getBoundingClientRect();
+    const { x, y } = drag.at;
+    if (drag.ghost && x >= box.left && x <= box.right && y >= box.top && y <= box.bottom) {
+      if (y < box.top + EDGE_PX) o.scrollArea.scrollTop -= SCROLL_PX;
+      else if (y > box.bottom - EDGE_PX) o.scrollArea.scrollTop += SCROLL_PX;
+    }
+    requestAnimationFrame(edgeScroll);
   };
 
   root.addEventListener('pointerdown', (e) => {
@@ -38,13 +52,15 @@ export function enableDrag(root: HTMLElement, o: { canDrag: (tile: TileId) => bo
     const tile = Number(el.dataset.tile);
     if (!o.canDrag(tile)) return;
     e.preventDefault();
-    drag = { pointer: e.pointerId, tile, el, ghost: null, x: e.clientX, y: e.clientY };
+    drag = { pointer: e.pointerId, tile, el, ghost: null, x: e.clientX, y: e.clientY, at: { x: e.clientX, y: e.clientY } };
+    requestAnimationFrame(edgeScroll);
     root.setPointerCapture(e.pointerId);
     o.onStart();
   });
 
   root.addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.pointer) return;
+    drag.at = { x: e.clientX, y: e.clientY };
     if (!drag.ghost) {
       if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < START_PX) return;
       drag.ghost = drag.el.cloneNode(true) as HTMLElement;

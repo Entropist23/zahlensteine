@@ -47,16 +47,18 @@ export class MemoryNetwork {
   host(): HostTransport {
     let accept: (c: Connection) => void = () => {};
     let room: string | null = null;
+    const enter = (c: Connection) => accept(c);
     return {
       open: async (roomId) => {
         room = roomId;
-        this.rooms.set(roomId, (c) => accept(c));
+        this.rooms.set(roomId, enter);
       },
       onConnection: (cb) => {
         accept = cb;
       },
       close: () => {
-        if (room) this.rooms.delete(room);
+        // Ein neuerer Gastgeber im selben Raum bleibt erreichbar.
+        if (room && this.rooms.get(room) === enter) this.rooms.delete(room);
       },
     };
   }
