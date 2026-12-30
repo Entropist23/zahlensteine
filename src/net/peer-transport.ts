@@ -87,7 +87,8 @@ export class PeerHostTransport implements HostTransport {
         if (opened) this.reconnectLater(peer);
       });
       peer.on('connection', (data) => {
-        data.on('open', () => this.accept(wrap(data)));
+        // Browser melden „offen“ mitunter doppelt. Der Gast bekäme sonst zwei Plätze.
+        data.once('open', () => this.accept(wrap(data)));
       });
     });
   }

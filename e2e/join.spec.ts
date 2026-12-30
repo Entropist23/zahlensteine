@@ -61,3 +61,21 @@ test('Einladung per SMS und WhatsApp lässt den Warteraum offen', async ({ brows
   await expect(pc.getByRole('link', { name: 'WhatsApp' })).toBeVisible();
   await expect(pc.getByRole('link', { name: 'SMS' })).toBeHidden();
 });
+
+test('meldet der Browser eine Verbindung doppelt als offen, bekommt der Gast nur einen Platz', async ({ browser }) => {
+  const [anna, ben] = await Promise.all([device(browser), device(browser)]);
+  // Chromium löst das Ereignis gelegentlich zweimal aus, hier immer.
+  await anna.addInitScript(() => {
+    const own = Object.getOwnPropertyDescriptor(RTCDataChannel.prototype, 'onopen')!;
+    Object.defineProperty(RTCDataChannel.prototype, 'onopen', {
+      configurable: true,
+      get: own.get,
+      set(this: RTCDataChannel, handler: ((e: Event) => void) | null) {
+        own.set!.call(this, handler && ((e: Event) => [1, 2].forEach(() => handler.call(this, e))));
+      },
+    });
+  });
+  const link = await hostGame(anna, 'Anna');
+  await joinGame(ben, link, 'Ben');
+  for (const page of [anna, ben]) await expect(page.getByRole('listitem')).toHaveText([/Anna/, /Ben/]);
+});

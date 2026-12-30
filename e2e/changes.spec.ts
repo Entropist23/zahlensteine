@@ -1,7 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
 import { byTurn, device, joinGame, rackTiles, startGame, tableTiles } from './helpers';
 
-const box = async (page: Page, selector: string) => (await page.locator(selector).first().boundingBox())!;
+/** Zeichnet die App gerade neu, gibt es das gemessene Element kurz nicht mehr. Dann noch einmal messen. */
+async function box(page: Page, selector: string) {
+  let found: { x: number; y: number; width: number; height: number } | null = null;
+  await expect(async () => {
+    found = await page.locator(selector).first().boundingBox({ timeout: 1_000 });
+    expect(found).not.toBeNull();
+  }).toPass({ timeout: 10_000 });
+  return found!;
+}
 
 /** Setzt Steine des Gastgebers fest und lässt ihn beginnen. */
 async function rig(anna: Page, rack: number[], runs: 'gleiche Farbe' | 'Farben gemischt erlaubt', browser: Parameters<typeof device>[0]): Promise<Page> {
@@ -29,7 +37,8 @@ async function rig(anna: Page, rack: number[], runs: 'gleiche Farbe' | 'Farben g
     localStorage.setItem('zahlensteine.host', JSON.stringify(save));
   }, rack);
   await anna.getByRole('button', { name: 'Weiterspielen' }).click();
-  await expect(anna.getByText('Ben ist gerade nicht verbunden')).toBeHidden({ timeout: 30_000 });
+  // Erst wenn Ben wieder verbunden ist, darf Anna ziehen.
+  await expect(anna.getByRole('button', { name: 'Ziehen' })).toBeEnabled({ timeout: 30_000 });
   return ben;
 }
 
