@@ -23,6 +23,7 @@ test('lange Namen verdrängen auf kleinen Handys keine Knöpfe', async ({ browse
     for (const name of ['Zahlen', 'Farben', 'Zurücksetzen', 'Ziehen', 'Zug beenden']) {
       await expect(page.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
     }
+    for (const tile of await rackTiles(page).all()) await expect(tile).toBeInViewport({ ratio: 1 });
     await expect(page.locator('.pool')).toBeInViewport({ ratio: 1 });
     await expect(page.locator('.seat b')).toHaveCount(4);
     for (const count of await page.locator('.seat b').all()) await expect(count).toBeInViewport({ ratio: 1 });

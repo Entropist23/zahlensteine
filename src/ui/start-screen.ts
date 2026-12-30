@@ -7,6 +7,7 @@ export interface StartChoice {
   hostName: string;
   emails: string[];
   turnSeconds: TurnSeconds;
+  mixedRuns: boolean;
 }
 
 export function startScreen(o: {
@@ -27,6 +28,7 @@ export function startScreen(o: {
     h('option', { value: '120' }, turnTimes[120]),
     h('option', { value: 'none' }, turnTimes.none),
   );
+  const runs = h('select', {}, h('option', { value: 'same' }, texts.runRules.same), h('option', { value: 'mixed' }, texts.runRules.mixed));
   const error = h('p', { className: 'error', role: 'alert' });
 
   const submit = (event: Event) => {
@@ -36,7 +38,7 @@ export function startScreen(o: {
     if (invalid.length || !name.value.trim()) return;
     if (o.hasSave() && !confirm(texts.overwriteQuestion)) return;
     const turnSeconds = time.value === 'none' ? null : (Number(time.value) as TurnSeconds);
-    o.onOpen({ hostName: name.value, emails: ok, turnSeconds });
+    o.onOpen({ hostName: name.value, emails: ok, turnSeconds, mixedRuns: runs.value === 'mixed' });
   };
 
   const discard = () => {
@@ -56,7 +58,7 @@ export function startScreen(o: {
     saved,
     h(
       'form', { className: 'card', onsubmit: submit },
-      h('div', { className: 'columns' }, field(texts.yourName, name), field(texts.turnTime, time)),
+      h('div', { className: 'columns' }, field(texts.yourName, name), field(texts.turnTime, time), field(texts.runs, runs)),
       h('div', { className: 'columns' }, ...mails.map((m, i) => field(texts.email(i + 1), m))),
       h('p', { className: 'hint' }, texts.emailHint),
       error,

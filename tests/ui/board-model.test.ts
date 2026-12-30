@@ -69,3 +69,11 @@ test('Sortieren', () => {
   expect(sortRack(rack, 'number')).toEqual([t('red', 1), t('blue', 2), t('red', 2), t('black', 9), J]);
   expect(sortRack(rack, 'color')).toEqual([t('black', 9), t('blue', 2), t('red', 1), t('red', 2), J]);
 });
+
+test('gemischte Reihe wird beim Anlegen nur mit der Zusatzregel geordnet', () => {
+  const b3 = t('blue', 3);
+  const start = (mixedRuns: boolean) => syncBoard(null, view({ rack: [b3], mixedRuns }));
+  const drop = { to: 'set', index: 0, position: 3 } as const;
+  expect(moveTile(start(false), b3, drop).table).toEqual([[...red456, b3]]);
+  expect(moveTile(start(true), b3, drop).table).toEqual([[b3, ...red456]]);
+});

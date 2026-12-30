@@ -6,6 +6,7 @@ import { checkTurn } from '../rules/turn';
 import { moveTile, resetBoard, sortRack, syncBoard, type Board, type DropTarget } from './board-model';
 import { button, h, type Screen } from './dom';
 import { enableDrag } from './drag';
+import { rackLayout } from './rack-layout';
 import { moveErrors, texts } from './texts';
 import { tileView } from './tile-view';
 
@@ -48,8 +49,8 @@ export function boardScreen(session: GuestSession, onQuit: (() => void) | null):
   const el = h(
     'main', { className: 'board' },
     h('header', { className: 'top' }, players, h('div', { className: 'row' }, pool, onQuit && button(texts.endEvening, onQuit, 'quiet'))),
-    h('div', { className: 'area' }, table, scroller),
-    message,
+    h('div', { className: 'area' }, table, scroller, message),
+    rack,
     h(
       'div', { className: 'bar' },
       status,
@@ -57,7 +58,6 @@ export function boardScreen(session: GuestSession, onQuit: (() => void) | null):
       button(texts.sortColors, () => sort('color')),
       reset, draw, end,
     ),
-    rack,
     h('div', { className: 'rotate' }, h('p', {}, texts.rotate)),
   );
 
@@ -84,7 +84,7 @@ export function boardScreen(session: GuestSession, onQuit: (() => void) | null):
 
   function endTurn(): void {
     const me = view!.players.find((p) => p.id === view!.you)!;
-    const check = checkTurn({ before: board!.base, after: board!.table, rack: board!.own, hasMelded: me.hasMelded });
+    const check = checkTurn({ before: board!.base, after: board!.table, rack: board!.own, hasMelded: me.hasMelded, mixedRuns: board!.mixedRuns });
     if (check.ok) session.play(board!.table);
     else say(moveErrors[check.reason]);
   }
@@ -153,13 +153,14 @@ export function boardScreen(session: GuestSession, onQuit: (() => void) | null):
     table.replaceChildren(
       ...board.table.map((set, index) =>
         h(
-          'div', { className: `set${setValue(set) === null ? ' invalid' : ''}`, data: { index: String(index) } },
+          'div', { className: `set${setValue(set, board!.mixedRuns) === null ? ' invalid' : ''}`, data: { index: String(index) } },
           ...set.map((id) => tileView(id, view!.currentId === view!.you && own.includes(id) ? 'fresh' : '')),
         ),
       ),
       ...(board.table.length ? [] : [h('p', { className: 'empty' }, hint)]),
     );
     rack.replaceChildren(...board.rack.map((id) => tileView(id)));
+    layoutRack();
 
     const can = myTurn();
     reset.disabled = !can || JSON.stringify(board.table) === JSON.stringify(board.base);
@@ -172,12 +173,25 @@ export function boardScreen(session: GuestSession, onQuit: (() => void) | null):
     requestAnimationFrame(renderScroll);
   }
 
+  function layoutRack(): void {
+    if (!board || !rack.clientHeight) return;
+    const { paddingTop, paddingBottom } = getComputedStyle(rack);
+    const height = rack.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom);
+    const { columns, scale } = rackLayout(board.rack.length, el.clientWidth, height);
+    rack.style.setProperty('--columns', String(columns));
+    rack.style.setProperty('--scale', String(scale));
+  }
+
   function renderScroll(): void {
     scroller.hidden = table.scrollHeight <= table.clientHeight + 1;
     up.disabled = table.scrollTop <= 0;
     down.disabled = table.scrollTop + table.clientHeight >= table.scrollHeight - 1;
   }
 
+  new ResizeObserver(() => {
+    layoutRack();
+    renderScroll();
+  }).observe(el);
   const ticker = setInterval(() => (el.isConnected ? renderStatus() : clearInterval(ticker)), 250);
 
   return {

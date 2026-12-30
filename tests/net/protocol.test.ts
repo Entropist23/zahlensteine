@@ -25,6 +25,11 @@ describe('Nachrichten an den Gastgeber', () => {
     expect(parseClientMessage({ type: 'play', turn: 3, table: [[1, 2, 3]], x: 1 })).toEqual({ type: 'play', turn: 3, table: [[1, 2, 3]] });
     expect(parseClientMessage({ type: 'ping', x: 1 })).toEqual({ type: 'ping' });
   });
+  test('Gast meldet, ob er gemischte Reihen kennt', () => {
+    const hello = { type: 'hello', v: PROTOCOL_VERSION, name: 'Ben', seat: null };
+    expect(parseClientMessage(hello)).toEqual({ ...hello, mixed: false });
+    expect(parseClientMessage({ ...hello, mixed: true })).toEqual({ ...hello, mixed: true });
+  });
   test('fremde Version bleibt lesbar', () => {
     expect(parseClientMessage({ type: 'hello', v: 99, neu: true })).toEqual({ type: 'hello', v: 99, name: '', seat: null });
   });
@@ -36,6 +41,10 @@ describe('Nachrichten an Spieler', () => {
     ['Ansicht leer', { type: 'view', view: {} }], ['Brett kaputt', { type: 'view', view: { ...view, rack: ['a'] } }],
     ['Spieler kaputt', { type: 'view', view: { ...view, players: [{}] } }],
   ])('abgelehnt: %s', (_n, raw) => expect(parseHostMessage(raw)).toBeNull());
+  test('Zusatzregel: Wahrheitswert oder, bei älteren Gastgebern, nicht vorhanden', () => {
+    expect(parseHostMessage({ type: 'view', view: { ...view, mixedRuns: true } })).not.toBeNull();
+    expect(parseHostMessage({ type: 'view', view: { ...view, mixedRuns: 'ja' } })).toBeNull();
+  });
   test('gültig', () => {
     expect(parseHostMessage({ type: 'view', view })).toEqual({ type: 'view', view });
     expect(parseHostMessage({ type: 'closed', reason: 'replaced' })).toEqual({ type: 'closed', reason: 'replaced' });

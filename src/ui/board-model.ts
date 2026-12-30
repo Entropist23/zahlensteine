@@ -12,6 +12,7 @@ export interface Board {
   rack: TileId[];
   /** Alle eigenen Steine zu Zugbeginn. */
   own: TileId[];
+  mixedRuns?: boolean;
 }
 
 export type DropTarget =
@@ -41,7 +42,7 @@ export function moveTile(b: Board, tile: TileId, target: DropTarget): Board {
       const goal = b.table[target.index];
       if (!goal) return b;
       const table = cleared();
-      table[target.index] = normalizeSet(insertAt(goal, tile, target.position));
+      table[target.index] = normalizeSet(insertAt(goal, tile, target.position), b.mixedRuns);
       return { ...b, table: filled(table), rack: without(b.rack) };
     }
   }
@@ -60,7 +61,7 @@ export function syncBoard(b: Board | null, view: PlayerView): Board {
   const onRack = new Set(view.rack.filter((id) => !onTable.has(id)));
   const known = (b?.rack ?? []).filter((id) => onRack.has(id));
   const added = [...onRack].filter((id) => !known.includes(id));
-  return { turn: view.turnNumber, base: view.table, table, rack: [...known, ...added], own: view.rack };
+  return { turn: view.turnNumber, base: view.table, table, rack: [...known, ...added], own: view.rack, mixedRuns: view.mixedRuns };
 }
 
 export function sortRack(rack: TileId[], by: 'number' | 'color'): TileId[] {

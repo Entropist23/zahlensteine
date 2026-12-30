@@ -11,26 +11,26 @@ function groupValue(set: TileId[]): number | null {
   return [...numbers][0]! * set.length;
 }
 
-function runValue(set: TileId[]): number | null {
+function runValue(set: TileId[], mixed: boolean): number | null {
   const anchor = set.findIndex((id) => !isJoker(id));
   if (anchor < 0) return null;
   const color = colorOf(set[anchor]!);
   const first = numberOf(set[anchor]!)! - anchor;
   if (first < 1 || first + set.length - 1 > MAX_NUMBER) return null;
-  const fits = set.every((id, i) => isJoker(id) || (colorOf(id) === color && numberOf(id) === first + i));
+  const fits = set.every((id, i) => isJoker(id) || ((mixed || colorOf(id) === color) && numberOf(id) === first + i));
   return fits ? (set.length * (2 * first + set.length - 1)) / 2 : null;
 }
 
-/** Punktwert einer Kombination oder null, wenn sie ungültig ist. */
-export function setValue(set: TileId[]): number | null {
+/** Punktwert einer Kombination oder null, wenn sie ungültig ist. `mixed` erlaubt Reihen aus verschiedenen Farben. */
+export function setValue(set: TileId[], mixed = false): number | null {
   if (set.length < 3) return null;
-  const values = [groupValue(set), runValue(set)].filter(isNumber);
+  const values = [groupValue(set), runValue(set, mixed)].filter(isNumber);
   return values.length ? Math.max(...values) : null;
 }
 
 /** Bringt Steine in Reihenfolge, wenn dadurch eine gültige Reihe entsteht. */
-export function normalizeSet(set: TileId[]): TileId[] {
-  if (setValue(set) !== null) return set;
+export function normalizeSet(set: TileId[], mixed = false): TileId[] {
+  if (setValue(set, mixed) !== null) return set;
   const jokers = set.filter(isJoker);
   const plain = set.filter((id) => !isJoker(id)).sort((a, b) => numberOf(a)! - numberOf(b)!);
   if (!plain.length) return set;
@@ -53,5 +53,5 @@ export function normalizeSet(set: TileId[]): TileId[] {
       result.unshift(joker);
     }
   }
-  return setValue(result) !== null ? result : set;
+  return setValue(result, mixed) !== null ? result : set;
 }

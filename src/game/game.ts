@@ -29,6 +29,8 @@ export interface GameState {
   removed: TileId[];
   passes: number;
   result: GameResult | null;
+  /** Reihen dürfen verschiedene Farben enthalten. Fehlt in älteren Spielständen. */
+  mixedRuns?: boolean;
 }
 
 export type MoveError = TurnError | 'not-your-turn' | 'game-over';
@@ -60,7 +62,7 @@ export function drawStarter(ids: string[], deck: readonly TileId[]): string {
   return contenders[0]!;
 }
 
-export function createGame(players: { id: string; name: string }[], rng: Rng): GameState {
+export function createGame(players: { id: string; name: string }[], rng: Rng, mixedRuns = false): GameState {
   if (players.length < MIN_PLAYERS || players.length > MAX_PLAYERS) throw new Error('2 bis 4 Spieler nötig');
   const currentId = drawStarter(players.map((p) => p.id), shuffle(ALL_TILES, rng));
   const pool = shuffle(ALL_TILES, rng);
@@ -73,6 +75,7 @@ export function createGame(players: { id: string; name: string }[], rng: Rng): G
     removed: [],
     passes: 0,
     result: null,
+    mixedRuns,
   };
 }
 
@@ -104,7 +107,7 @@ export function playTurn(state: GameState, playerId: string, after: Table): Outc
   const problem = turnProblem(state, playerId);
   if (problem) return { ok: false, reason: problem };
   const me = current(state);
-  const check = checkTurn({ before: state.table, after, rack: me.rack, hasMelded: me.hasMelded });
+  const check = checkTurn({ before: state.table, after, rack: me.rack, hasMelded: me.hasMelded, mixedRuns: state.mixedRuns });
   if (!check.ok) return check;
 
   const rack = me.rack.filter((id) => !check.played.includes(id));

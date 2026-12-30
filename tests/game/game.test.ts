@@ -153,3 +153,12 @@ test.each([2, 3, 4])('je 50 ganze Partien mit %i Spielern bleiben vollständig',
   }
   expect(reasons.size).toBeGreaterThan(0);
 });
+
+test('gemischte Reihen gelten nur, wenn die Partie sie erlaubt', () => {
+  const run = [t('red', 9), t('black', 10), t('blue', 11)];
+  const racks = { a: [...run, t('red', 1)], b: [t('blue', 9)] };
+  const after = [red456, run];
+  expect(playTurn(state({ racks, melded: false }), 'a', after)).toEqual({ ok: false, reason: 'invalid-set' });
+  expect(ok(playTurn(state({ racks, melded: false, mixedRuns: true }), 'a', after)).table).toEqual(after);
+  expect(createGame(people(2), seeded(1), true).mixedRuns).toBe(true);
+});

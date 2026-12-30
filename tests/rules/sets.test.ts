@@ -34,3 +34,22 @@ test('normalizeSet ordnet Reihen, füllt Lücken mit Jokern und lässt Gültiges
   expect(normalizeSet([J, t('red', 4), t('red', 5)])).toEqual([J, t('red', 4), t('red', 5)]);
   expect(normalizeSet([t('red', 4), t('blue', 9)])).toEqual([t('red', 4), t('blue', 9)]);
 });
+
+const mixed = [t('red', 6), t('black', 7), t('blue', 8)];
+test('gemischte Reihe zählt nur mit der Zusatzregel', () => {
+  expect(setValue(mixed)).toBeNull();
+  expect(setValue(mixed, true)).toBe(21);
+  expect(setValue([t('red', 6), J, t('blue', 8)], true)).toBe(21);
+  expect(setValue([t('red', 4), t('red', 5), t('red', 6)], true)).toBe(15);
+});
+test.each([
+  ['Lücke', [t('red', 6), t('black', 7), t('blue', 9)]],
+  ['13 auf 1', [t('red', 12), t('blue', 13), t('red', 1)]],
+  ['zu kurz', [t('red', 6), t('black', 7)]],
+  ['Gruppe mit doppelter Farbe', [t('red', 8), t('red', 8, 1), t('blue', 8)]],
+])('auch gemischt ungültig: %s', (_n, set) => expect(setValue(set, true)).toBeNull());
+test('normalizeSet ordnet gemischte Reihen nur mit der Zusatzregel', () => {
+  const loose = [t('black', 7), t('red', 6), t('blue', 8)];
+  expect(normalizeSet(loose)).toEqual(loose);
+  expect(normalizeSet(loose, true)).toEqual(mixed);
+});

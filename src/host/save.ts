@@ -21,6 +21,7 @@ export interface HostSave {
   roomId: string;
   hostId: string;
   turnSeconds: TurnSeconds;
+  mixedRuns?: boolean;
   seats: Seat[];
   totals: Record<string, number>;
   game: GameState | null;

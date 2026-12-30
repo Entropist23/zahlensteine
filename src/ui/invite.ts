@@ -20,6 +20,14 @@ export function mailtoLink(o: { to: string[]; hostName: string; link: string }):
   return `mailto:${to}?subject=${subject}&body=${encodeURIComponent(texts.mailBody(o.hostName, o.link))}`;
 }
 
+export function smsLink(o: { hostName: string; link: string }): string {
+  return `sms:?body=${encodeURIComponent(texts.shortInvite(o.hostName, o.link))}`;
+}
+
+export function whatsappLink(o: { hostName: string; link: string }): string {
+  return `https://wa.me/?text=${encodeURIComponent(texts.shortInvite(o.hostName, o.link))}`;
+}
+
 export function parseEmails(fields: string[]): { ok: string[]; invalid: string[] } {
   const entries = fields.map((f) => f.trim()).filter(Boolean);
   const valid = (address: string) => /^[^\s@,;?&]+@[^\s@,;?&]+\.[^\s@,;?&]+$/.test(address);

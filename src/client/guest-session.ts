@@ -107,7 +107,7 @@ export class GuestSession {
 
   private hello(): void {
     const seat = this.o.seat ?? this.o.store.getItem(seatKey(this.o.roomId));
-    this.send({ type: 'hello', v: PROTOCOL_VERSION, name: this.name, seat });
+    this.send({ type: 'hello', v: PROTOCOL_VERSION, name: this.name, seat, mixed: true });
   }
 
   private async connect(): Promise<void> {

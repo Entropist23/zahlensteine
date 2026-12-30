@@ -66,9 +66,9 @@ class App {
     return { transport: new PeerHostTransport(), store: localStorage, rng: secureRandom, randomId: () => randomHex(16) };
   }
 
-  private openRoom({ hostName, emails, turnSeconds }: StartChoice): void {
+  private openRoom({ hostName, emails, turnSeconds, mixedRuns }: StartChoice): void {
     const deps = this.deps();
-    this.host(new HostRoom({ ...deps, roomId: newRoomId(), hostName, turnSeconds }), deps.transport, emails);
+    this.host(new HostRoom({ ...deps, roomId: newRoomId(), hostName, turnSeconds, mixedRuns }), deps.transport, emails);
   }
 
   private resume(): void {
@@ -141,7 +141,7 @@ class App {
   }
 
   private screenFor(state: SessionState, session: GuestSession, host: HostTools | null): [string, () => Screen<SessionState>] {
-    if (state.status === 'closed') return ['closed', closedScreen];
+    if (state.status === 'closed') return ['closed', () => closedScreen(this.updateNotice)];
     if (state.status === 'need-name') return ['name', () => nameScreen((name) => session.join(name))];
     if (state.status === 'wait-seat') return ['seat', () => messageScreen(() => [texts.waitSeatTitle, texts.waitSeatHint])];
     if (!state.view) return ['connecting', () => messageScreen(connectionText)];
@@ -170,7 +170,8 @@ function messageScreen(content: (s: SessionState) => [string, string]): Screen<S
   };
 }
 
-function closedScreen(): Screen<SessionState> {
+/** Passt die Version nicht, lässt sich die neue hier gleich laden. */
+function closedScreen(updateNotice: HTMLElement): Screen<SessionState> {
   const reason = h('h1');
   const toStart = () => {
     history.replaceState(null, '', baseUrl());
@@ -178,7 +179,7 @@ function closedScreen(): Screen<SessionState> {
   };
   const back = button(texts.toStart, toStart, 'primary');
   return {
-    el: h('main', { className: 'page center' }, reason, back),
+    el: h('main', { className: 'page center' }, reason, updateNotice, back),
     update(state) {
       reason.textContent = state.closeReason ? closeReasons[state.closeReason] : '';
     },

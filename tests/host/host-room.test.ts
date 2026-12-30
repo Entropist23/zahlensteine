@@ -21,7 +21,7 @@ class Client {
     this.conn.send(msg);
     await flush();
   }
-  hello = (name: string, seat: string | null = null) => this.send({ type: 'hello', v: PROTOCOL_VERSION, name, seat });
+  hello = (name: string, seat: string | null = null) => this.send({ type: 'hello', v: PROTOCOL_VERSION, name, seat, mixed: true });
   get view(): PlayerView {
     return this.log.filter((m) => m.type === 'view').at(-1)!.view;
   }
@@ -389,5 +389,38 @@ describe('mehrere Partien', () => {
     await flush();
     expect(cem.view).toMatchObject({ phase: 'playing', result: null, poolCount: 64 });
     expect(host.view.players.map((p) => p.total)).toEqual([19, -19, 0]);
+  });
+});
+
+describe('Regel für Zahlenfolgen', () => {
+  const open = async (mixedRuns: boolean) => {
+    const room = new HostRoom({ ...common(), roomId: 'raum', hostName: 'Anna', turnSeconds: null, mixedRuns });
+    const { host } = await openRoom(null, room);
+    return { room, host };
+  };
+  const guest = async (mixed?: boolean) => {
+    const c = new Client(await net.guest().connect('raum'));
+    await c.send({ type: 'hello', v: PROTOCOL_VERSION, name: 'Ben', seat: null, mixed });
+    return c;
+  };
+  test('gilt im Warteraum, in der Partie und nach dem Fortsetzen', async () => {
+    const { room, host } = await open(true);
+    const ben = await guest(true);
+    expect([host.view.mixedRuns, ben.view.mixedRuns]).toEqual([true, true]);
+    room.startGame();
+    await flush();
+    const save = JSON.parse(store.getItem(SAVE_KEY)!) as HostSave;
+    expect([save.mixedRuns, save.game!.mixedRuns]).toEqual([true, true]);
+    const { host: again } = await openRoom(null, HostRoom.restore(common())!);
+    expect(again.view.mixedRuns).toBe(true);
+  });
+  test('ältere App darf bei Originalregeln mitspielen', async () => {
+    await open(false);
+    expect((await guest()).view.mixedRuns).toBe(false);
+  });
+  test('ältere App wird bei gemischten Reihen abgewiesen', async () => {
+    const { host } = await open(true);
+    expect((await guest()).closeReason).toBe('version');
+    expect(host.view.players).toHaveLength(1);
   });
 });

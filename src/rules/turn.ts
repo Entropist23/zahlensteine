@@ -15,7 +15,7 @@ export type TurnCheck = { ok: true; played: TileId[] } | { ok: false; reason: Tu
 
 const key = (set: TileId[]) => [...set].sort((a, b) => a - b).join(',');
 
-export function checkTurn(input: { before: Table; after: Table; rack: TileId[]; hasMelded: boolean }): TurnCheck {
+export function checkTurn(input: { before: Table; after: Table; rack: TileId[]; hasMelded: boolean; mixedRuns?: boolean }): TurnCheck {
   const fail = (reason: TurnError): TurnCheck => ({ ok: false, reason });
   const old = new Set(input.before.flat());
   const rack = new Set(input.rack);
@@ -26,13 +26,13 @@ export function checkTurn(input: { before: Table; after: Table; rack: TileId[]; 
   if ([...old].some((id) => !nowSet.has(id))) return fail('table-tile-missing');
   const played = now.filter((id) => rack.has(id));
   if (!played.length) return fail('nothing-played');
-  if (input.after.some((set) => setValue(set) === null)) return fail('invalid-set');
+  if (input.after.some((set) => setValue(set, input.mixedRuns) === null)) return fail('invalid-set');
 
   if (!input.hasMelded) {
     const oldSets = new Set(input.before.map(key));
     const fresh = input.after.filter((set) => !oldSets.has(key(set)));
     if (fresh.flat().some((id) => old.has(id))) return fail('meld-touched-table');
-    if (fresh.reduce((sum, set) => sum + setValue(set)!, 0) < MIN_FIRST_MELD) return fail('meld-too-low');
+    if (fresh.reduce((sum, set) => sum + setValue(set, input.mixedRuns)!, 0) < MIN_FIRST_MELD) return fail('meld-too-low');
   }
   return { ok: true, played };
 }

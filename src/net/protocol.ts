@@ -5,7 +5,7 @@ export const PROTOCOL_VERSION = 1;
 const MAX_NAME_INPUT = 200;
 
 export type ClientMessage =
-  | { type: 'hello'; v: number; name: string; seat: string | null }
+  | { type: 'hello'; v: number; name: string; seat: string | null; /** Kennt gemischte Reihen. */ mixed?: boolean }
   | { type: 'draft'; turn: number; table: Table }
   | { type: 'play'; turn: number; table: Table }
   | { type: 'draw'; turn: number }
@@ -38,6 +38,8 @@ export interface PlayerView {
   msLeft: number | null;
   paused: boolean;
   result: GameResult | null;
+  /** Fehlt bei älteren Gastgebern. */
+  mixedRuns?: boolean;
 }
 
 export type HostMessage =
@@ -79,7 +81,7 @@ export function parseClientMessage(raw: unknown): ClientMessage | null {
       // Der Gastgeber soll einer fremden Version noch antworten können.
       if (v !== PROTOCOL_VERSION) return { type, v, name: '', seat: null };
       if (!isString(name) || name.length > MAX_NAME_INPUT) return null;
-      return seat === null || isString(seat) ? { type, v, name, seat } : null;
+      return seat === null || isString(seat) ? { type, v, name, seat, mixed: raw.mixed === true } : null;
     }
     default:
       return null;
@@ -108,7 +110,8 @@ function isView(x: unknown): x is PlayerView {
     (x.currentId === null || isString(x.currentId)) && isNumber(x.turnNumber) &&
     isTable(x.table) && (x.draft === null || isTable(x.draft)) && isTiles(x.rack) && isNumber(x.poolCount) &&
     (x.msLeft === null || isNumber(x.msLeft)) && typeof x.paused === 'boolean' &&
-    (x.result === null || isResult(x.result))
+    (x.result === null || isResult(x.result)) &&
+    (x.mixedRuns === undefined || typeof x.mixedRuns === 'boolean')
   );
 }
 

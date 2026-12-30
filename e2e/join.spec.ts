@@ -25,7 +25,7 @@ test('Einladung füllt das Mailprogramm aus und speichert keine Adressen', async
   await expect(page.getByText('Diese Adresse stimmt nicht: kaputt')).toBeVisible();
   await page.getByLabel('E-Mail 1').fill('ben@example.test');
   await page.getByRole('button', { name: 'Spiel eröffnen' }).click();
-  const href = await page.getByRole('link', { name: 'Einladung per E-Mail öffnen' }).getAttribute('href');
+  const href = await page.getByRole('link', { name: 'E-Mail' }).getAttribute('href');
   expect(href).toMatch(/^mailto:ben@example\.test\?subject=/);
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('example.test');
 });
@@ -47,4 +47,17 @@ test('eigener Link führt den Gastgeber in seinen Raum zurück', async ({ page }
   await page.goto(link);
   await expect(page.getByLabel('Einladungslink')).toHaveValue(link);
   await expect(page.getByRole('listitem')).toHaveText([/Anna/]);
+});
+
+test('Einladung per SMS und WhatsApp lässt den Warteraum offen', async ({ browser }) => {
+  const phone = await (await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 780 } })).newPage();
+  const link = await hostGame(phone, 'Jörg');
+  const text = async (name: string) => decodeURIComponent((await phone.getByRole('link', { name }).getAttribute('href'))!.split('=')[1]!);
+  for (const name of ['SMS', 'WhatsApp']) expect(await text(name)).toContain(link);
+  await expect(phone.getByRole('link', { name: 'WhatsApp' })).toHaveAttribute('target', '_blank');
+  await phone.screenshot({ path: 'test-results/warteraum-handy.png' });
+  const pc = await device(browser);
+  await hostGame(pc, 'Anna');
+  await expect(pc.getByRole('link', { name: 'WhatsApp' })).toBeVisible();
+  await expect(pc.getByRole('link', { name: 'SMS' })).toBeHidden();
 });

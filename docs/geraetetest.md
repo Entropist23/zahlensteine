@@ -4,7 +4,8 @@ Voraussetzung: Die App ist veröffentlicht. **Gastgeber:** Android-Handy im Mobi
 
 - [ ] App auf dem Handy öffnen und installieren.
 - [ ] Spiel mit der eigenen E-Mail-Adresse und Zugzeit „ohne Limit“ eröffnen.
-- [ ] „Einladung per E-Mail öffnen“: Empfänger, Betreff, Text und Link stimmen. Absenden.
+- [ ] „Einladen per“ → „E-Mail“: Empfänger, Betreff, Text und Link stimmen. Absenden.
+- [ ] Am Handy „SMS“ und „WhatsApp“: Text und Link stimmen, der Link lässt sich beim Empfänger antippen.
 - [ ] Zur App zurückkehren: Der Warteraum ist noch da.
 - [ ] Am PC den Link aus der E-Mail öffnen, Namen eingeben. Beide sehen beide Namen.
 - [ ] Spiel starten. Auf dem Handy lassen sich Steine sicher greifen, ablegen und zurücknehmen.

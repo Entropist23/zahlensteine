@@ -4,12 +4,14 @@ Gruppen und Reihen aus Zahlensteinen legen, live zu zweit bis zu viert, jeder an
 
 ## Spielen
 
-1. Der Gastgeber öffnet die App, trägt seinen Namen und bis zu drei E-Mail-Adressen ein und tippt auf „Spiel eröffnen“.
-2. „Einladung per E-Mail öffnen“ startet das eigene Mailprogramm mit fertigem Text. Absenden muss man selbst. Alternativ den Link kopieren.
+1. Der Gastgeber öffnet die App, trägt seinen Namen und auf Wunsch bis zu drei E-Mail-Adressen ein, wählt Zugzeit und Zahlenfolgen und tippt auf „Spiel eröffnen“.
+2. Unter „Einladen per“ öffnen E-Mail, SMS (nur Handy und Tablet) oder WhatsApp mit fertigem Text. Empfänger wählen und absenden muss man selbst. Alternativ den Link kopieren.
 3. Die anderen öffnen den Link und geben ihren Namen ein.
 4. Der Gastgeber startet die Partie.
 
 Der Gastgeber muss die App während des Spiels geöffnet lassen. Bricht eine Verbindung ab, pausiert die Partie. Über denselben Link kommt man an seinen Platz zurück. Schließt der Gastgeber die App, bringt ihn „Weiterspielen“ in die Partie zurück.
+
+**Zahlenfolgen:** „gleiche Farbe“ ist die Originalregel. Mit „Farben gemischt erlaubt“ darf eine Folge verschiedene Farben enthalten, zum Beispiel rote 6, schwarze 7, blaue 8. Alle anderen Regeln bleiben gleich.
 
 ## Installieren
 

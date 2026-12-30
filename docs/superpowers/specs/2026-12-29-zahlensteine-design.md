@@ -172,3 +172,12 @@ Genaue Farben und Animationen, Dateiaufteilung innerhalb der Bausteine, Nachrich
 - [Rummikub bei Pagat](https://www.pagat.com/rummy/rummikub.html)
 - [PeerServer Cloud](https://peerjs.com/server/cloud)
 - [PeerJS auf GitHub](https://github.com/peers/peerjs)
+
+## Nachtrag vom 30.12.2026
+
+Nach dem Gerätetest auf Wunsch geändert:
+
+- **Zahlenfolgen:** Der Gastgeber wählt beim Eröffnen „gleiche Farbe“ (Originalregel, Vorgabe) oder „Farben gemischt erlaubt“. Ältere App-Versionen dürfen nur bei der Originalregel mitspielen.
+- **Steine:** schwarze Zahl auf Weiß, darunter ein Farbbalken mit Symbol. Blau ist Hellblau.
+- **Einladung:** zusätzlich per SMS und WhatsApp, beide mit fertigem Text und Link.
+- **Spieltisch:** eigener Stapel und Knöpfe stehen rechts. Sehr große Stapel werden kleiner dargestellt, damit alle Steine sichtbar bleiben.

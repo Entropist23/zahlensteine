@@ -57,7 +57,7 @@ export class HostRoom {
   private readonly deps: Deps;
   private readonly owner: string;
 
-  constructor(o: Deps & ({ roomId: string; hostName: string; turnSeconds: TurnSeconds } | { save: HostSave; owner: string })) {
+  constructor(o: Deps & ({ roomId: string; hostName: string; turnSeconds: TurnSeconds; mixedRuns?: boolean } | { save: HostSave; owner: string })) {
     this.deps = o;
     if ('save' in o) {
       this.state = o.save;
@@ -68,7 +68,7 @@ export class HostRoom {
     claimSave(o.store, this.owner);
     const host: Seat = { playerId: o.randomId(), token: o.randomId(), name: cleanName(o.hostName) || 'Gastgeber' };
     this.state = {
-      version: 1, roomId: o.roomId, hostId: host.playerId, turnSeconds: o.turnSeconds,
+      version: 1, roomId: o.roomId, hostId: host.playerId, turnSeconds: o.turnSeconds, mixedRuns: o.mixedRuns ?? false,
       seats: [host], totals: {}, game: null, draft: null, turnLeft: null,
     };
   }
@@ -113,7 +113,7 @@ export class HostRoom {
 
   startGame(): void {
     if (this.playing || this.state.seats.length < MIN_PLAYERS) return;
-    this.state.game = createGame(this.state.seats.map((s) => ({ id: s.playerId, name: s.name })), this.deps.rng);
+    this.state.game = createGame(this.state.seats.map((s) => ({ id: s.playerId, name: s.name })), this.deps.rng, this.state.mixedRuns);
     this.beginTurn();
     this.commit();
   }
@@ -214,7 +214,8 @@ export class HostRoom {
   }
 
   private hello(client: Client, msg: Extract<ClientMessage, { type: 'hello' }>): void {
-    if (msg.v !== PROTOCOL_VERSION) return this.dismiss(client, 'version');
+    // Eine ältere App hielte gemischte Reihen für ungültig.
+    if (msg.v !== PROTOCOL_VERSION || (this.state.mixedRuns && !msg.mixed)) return this.dismiss(client, 'version');
     if (client.playerId || client.waiting) return;
 
     const known = msg.seat !== null && this.state.seats.find((s) => s.token === msg.seat);
@@ -368,6 +369,7 @@ export class HostRoom {
       msLeft: this.msLeft(),
       paused: this.isPaused(),
       result: game?.result ?? null,
+      mixedRuns: this.state.mixedRuns ?? false,
     };
   }
 
