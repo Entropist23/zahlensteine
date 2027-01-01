@@ -181,3 +181,9 @@ Nach dem Gerätetest auf Wunsch geändert:
 - **Steine:** schwarze Zahl auf Weiß, darunter ein Farbbalken mit Symbol. Blau ist Hellblau.
 - **Einladung:** zusätzlich per SMS und WhatsApp, beide mit fertigem Text und Link.
 - **Spieltisch:** eigener Stapel und Knöpfe stehen rechts. Sehr große Stapel werden kleiner dargestellt, damit alle Steine sichtbar bleiben.
+
+## Nachtrag vom 31.12.2026
+
+- **Grün statt Orange:** Die Sorte mit dem Dreieck ist voreingestellt grün mit weißem Symbol. Im Code heißt sie weiter `orange`, damit gespeicherte Partien gültig bleiben.
+- **„Steine gestalten“:** Jeder stellt auf seinem Gerät Farben, Symbole, Aufbau, Hintergrund und Größen ein. Die Werte liegen im Browser unter `zahlensteine.steine`; ungültige Werte fallen auf die Voreinstellung zurück.
+- **Lesbarkeit:** Schrift auf Farbflächen ist automatisch schwarz oder weiß. Ähnliche Farben und schwacher Kontrast lösen eine Warnung aus, sperren aber nichts. Ein vergebenes Symbol wird getauscht.

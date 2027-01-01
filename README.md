@@ -13,6 +13,8 @@ Der Gastgeber muss die App während des Spiels geöffnet lassen. Bricht eine Ver
 
 **Zahlenfolgen:** „gleiche Farbe“ ist die Originalregel. Mit „Farben gemischt erlaubt“ darf eine Folge verschiedene Farben enthalten, zum Beispiel rote 6, schwarze 7, blaue 8. Alle anderen Regeln bleiben gleich.
 
+**Steine gestalten:** Auf der Startseite, im Warteraum und während der Partie („Steine“ oben rechts) lassen sich Farben, Symbole, Aufbau, Hintergrund und Größen einstellen. Das gilt nur für das eigene Gerät und bleibt gespeichert, bis die Browserdaten gelöscht werden.
+
 ## Installieren
 
 - **Android (Chrome):** Menü ⋮ → „Zum Startbildschirm hinzufügen“ → „Installieren“

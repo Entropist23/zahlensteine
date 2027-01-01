@@ -79,20 +79,21 @@ button:disabled { opacity: 0.45; cursor: default; }
 .set.invalid { border: 2px dashed var(--warn); }
 .set.drop { border: 2px solid var(--accent); }
 
-/* Schwarze Zahl auf Weiß, die Farbe trägt der Balken mit dem Symbol. */
+/* Farben und Größen kommen aus tile-style.ts, --scale verkleinert volle Stapel. */
 .tile {
-  --c: #000; --on: #fff;
-  width: calc(40px * var(--scale, 1)); height: calc(48px * var(--scale, 1)); flex: none; overflow: hidden;
-  display: grid; grid-template-rows: 1fr calc(16px * var(--scale, 1)); justify-items: center; align-items: center;
-  border: 1px solid #000; border-radius: 6px; background: #fff; color: #000; cursor: grab; touch-action: none;
+  --k: calc(var(--tile-size) * var(--scale, 1));
+  width: calc(40px * var(--k)); height: calc(48px * var(--k)); flex: none; overflow: hidden;
+  display: grid; grid-template-rows: 1fr calc((11px + 5px * var(--symbol-size)) * var(--k)); justify-items: center; align-items: center;
+  border: 1px solid var(--tile-edge); border-radius: 6px; background: var(--bg); color: var(--num); cursor: grab; touch-action: none;
 }
-.tile b { font-size: calc(1.6rem * var(--scale, 1)); font-weight: 800; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-.tile i { align-self: stretch; justify-self: stretch; display: grid; place-items: center; font-style: normal; font-size: calc(0.8rem * var(--scale, 1)); line-height: 1; background: var(--c); color: var(--on); }
-.tile.orange { --c: #ffa114; --on: #000; }
-.tile.blue { --c: #6fc3ff; --on: #000; }
-.tile.red { --c: #c4001a; }
-.tile.joker { --c: #6a1b9a; }
-.tile.joker i { font-size: calc(0.68rem * var(--scale, 1)); }
+.tile b { font-size: calc(1.6rem * var(--number-size) * var(--k)); font-weight: 800; line-height: 0.8; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.tile i { align-self: stretch; justify-self: stretch; display: grid; place-items: center; font-style: normal; font-size: calc(0.8rem * var(--symbol-size) * var(--k)); line-height: 1; background: var(--bar); color: var(--sym); }
+.tile.joker i { font-size: calc(0.68rem * min(var(--symbol-size), 1.12) * var(--k)); }
+.tile.black { --bg: var(--bg-black); --num: var(--num-black); --bar: var(--bar-black); --sym: var(--sym-black); }
+.tile.orange { --bg: var(--bg-orange); --num: var(--num-orange); --bar: var(--bar-orange); --sym: var(--sym-orange); }
+.tile.blue { --bg: var(--bg-blue); --num: var(--num-blue); --bar: var(--bar-blue); --sym: var(--sym-blue); }
+.tile.red { --bg: var(--bg-red); --num: var(--num-red); --bar: var(--bar-red); --sym: var(--sym-red); }
+.tile.joker { --bg: var(--bg-joker); --num: var(--num-joker); --bar: var(--bar-joker); --sym: var(--sym-joker); }
 .tile.fresh { box-shadow: 0 0 0 2px var(--accent); }
 .board:not(.movable) .table .tile { touch-action: pan-y; cursor: default; }
 .tile.lifted { opacity: 0.25; }
@@ -127,3 +128,27 @@ th, td { padding: 0.45rem 0.25rem; }
 tbody tr { border-top: 1px solid var(--felt-light); }
 th:not(:first-child), td:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
 td:first-child { font-weight: 600; overflow-wrap: anywhere; }
+
+/* Steine gestalten */
+.tile-config { width: min(56rem, 100vw); max-width: none; height: min(46rem, 100dvh); max-height: none; margin: auto; padding: 0; border: 0; border-radius: 0.75rem; background: var(--felt-dark); color: var(--text); overflow: hidden; }
+.tile-config[open] { display: grid; grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); }
+.tile-config::backdrop { background: rgb(8 28 32 / 0.72); }
+.tile-config header { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.5rem calc(1rem + var(--right)) 0.5rem calc(1rem + var(--left)); }
+.stage { display: grid; gap: 0.6rem; align-content: start; padding: 0.75rem 0.75rem 0.75rem calc(0.75rem + var(--left)); background: var(--felt); overflow-y: auto; }
+.preview { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.sample { min-height: 0; padding: 5px; background: none; border: 2px solid transparent; }
+.sample[aria-pressed='true'] { border-color: var(--accent); }
+.sample .tile { cursor: pointer; touch-action: manipulation; }
+.notes { display: grid; gap: 0.3rem; font-size: 0.92rem; }
+.controls { display: grid; gap: 1rem; align-content: start; overflow-y: auto; padding: 0.75rem calc(1rem + var(--right)) calc(1rem + env(safe-area-inset-bottom, 0px)) 1rem; }
+.choice { display: grid; gap: 0.4rem; }
+.choice > span { font-size: 0.88rem; color: var(--muted); }
+.controls .row { gap: 0.4rem; }
+.option { padding: 0 0.8rem; border: 2px solid transparent; }
+.option.symbol { width: 2.75rem; padding: 0; font-size: 1.15rem; }
+.swatch { width: 2.75rem; padding: 0; border: 2px solid var(--muted); }
+.option[aria-pressed='true'], .swatch[aria-pressed='true'] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+input[type='color'] { width: 5.5rem; padding: 0.25rem; }
+@media (min-width: 40rem) {
+  .tile-config[open] { grid-template: auto minmax(0, 1fr) / 17rem minmax(0, 1fr); }
+}

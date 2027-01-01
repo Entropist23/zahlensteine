@@ -22,3 +22,12 @@ test.each([[844, 336], [667, 320], [740, 250]])('großer Stapel bleibt bei %i×%
   }
 });
 test('leerer Stapel', () => expect(rackLayout(0, 844, 336).columns).toBeGreaterThan(0));
+test.each([1.2, 1.4])('Steingröße %f: auch ein großer Stapel bleibt sichtbar', (tile) => {
+  for (const [width, height] of [[844, 336], [667, 320], [740, 250]] as const) {
+    for (const count of [14, 30, 53]) {
+      const { columns, scale } = rackLayout(count, width, height, tile);
+      expect(Math.ceil(count / columns) * (TILE_H * tile * scale + GAP)).toBeLessThanOrEqual(height);
+      expect(columns * (TILE_W * tile * scale + GAP)).toBeLessThanOrEqual(width * 0.46);
+    }
+  }
+});

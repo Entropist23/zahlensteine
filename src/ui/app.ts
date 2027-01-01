@@ -10,6 +10,7 @@ import { lobbyScreen, type HostTools } from './lobby-screen';
 import { interruption } from './overlays';
 import { randomHex, secureRandom } from './random';
 import { resultScreen } from './result-screen';
+import { initTheme } from './tile-theme';
 import { startScreen, type StartChoice } from './start-screen';
 import { closeReasons, problems, texts } from './texts';
 import { keepAwake } from './wake-lock';
@@ -31,6 +32,7 @@ class App {
   constructor(private readonly root: HTMLElement) {}
 
   start(): void {
+    initTheme(localStorage, () => this.refresh());
     const update = registerSW({ onNeedRefresh: () => (this.updateNotice.hidden = false) });
     this.updateNotice.append(
       h('p', {}, texts.newVersion),

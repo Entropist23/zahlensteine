@@ -3,6 +3,7 @@ import type { PlayerView } from '../net/protocol';
 import { button, field, h, type Screen } from './dom';
 import { mailtoLink, smsLink, whatsappLink } from './invite';
 import { texts } from './texts';
+import { tileConfigButton } from './tile-config';
 
 export interface HostTools {
   link: string;
@@ -45,6 +46,7 @@ export function lobbyScreen(host: HostTools | null): Screen<PlayerView> {
     h('header', {}, h('h1', {}, texts.lobbyTitle), h('p', {}, host ? texts.keepOpen : texts.waitForStart)),
     host && h('section', { className: 'card' }, offline, h('p', {}, texts.inviteBy), h('div', { className: 'row' }, mail, sms, whatsapp, copy), field(texts.inviteLink, link)),
     h('section', { className: 'card' }, rule, list, host && start),
+    h('div', { className: 'row' }, tileConfigButton()),
   );
 
   return {

@@ -8,6 +8,9 @@ import { button, h, type Screen } from './dom';
 import { enableDrag } from './drag';
 import { rackLayout } from './rack-layout';
 import { moveErrors, texts } from './texts';
+import { tileConfigButton } from './tile-config';
+import { tileFactor } from './tile-style';
+import { tileStyle } from './tile-theme';
 import { tileView } from './tile-view';
 
 const MESSAGE_MS = 4_000;
@@ -48,7 +51,7 @@ export function boardScreen(session: GuestSession, onQuit: (() => void) | null):
 
   const el = h(
     'main', { className: 'board' },
-    h('header', { className: 'top' }, players, h('div', { className: 'row' }, pool, onQuit && button(texts.endEvening, onQuit, 'quiet'))),
+    h('header', { className: 'top' }, players, h('div', { className: 'row' }, pool, tileConfigButton(texts.tileConfig.short, 'quiet'), onQuit && button(texts.endEvening, onQuit, 'quiet'))),
     h('div', { className: 'area' }, table, scroller, message),
     rack,
     h(
@@ -177,7 +180,7 @@ export function boardScreen(session: GuestSession, onQuit: (() => void) | null):
     if (!board || !rack.clientHeight) return;
     const { paddingTop, paddingBottom } = getComputedStyle(rack);
     const height = rack.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom);
-    const { columns, scale } = rackLayout(board.rack.length, el.clientWidth, height);
+    const { columns, scale } = rackLayout(board.rack.length, el.clientWidth, height, tileFactor(tileStyle()));
     rack.style.setProperty('--columns', String(columns));
     rack.style.setProperty('--scale', String(scale));
   }

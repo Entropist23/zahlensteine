@@ -2,6 +2,7 @@ import type { TurnSeconds } from '../host/save';
 import { button, field, h } from './dom';
 import { parseEmails } from './invite';
 import { APP_NAME, texts } from './texts';
+import { tileConfigButton } from './tile-config';
 
 export interface StartChoice {
   hostName: string;
@@ -64,5 +65,6 @@ export function startScreen(o: {
       error,
       h('button', { type: 'submit', className: 'primary' }, texts.openGame),
     ),
+    h('div', { className: 'row' }, tileConfigButton()),
   );
 }
