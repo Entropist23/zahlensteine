@@ -87,8 +87,8 @@ button:disabled { opacity: 0.45; cursor: default; }
   border: 1px solid var(--tile-edge); border-radius: 6px; background: var(--bg); color: var(--num); cursor: grab; touch-action: none;
 }
 .tile b { font-size: calc(1.6rem * var(--number-size) * var(--k)); font-weight: 800; line-height: 0.8; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-.tile i { align-self: stretch; justify-self: stretch; display: grid; place-items: center; font-style: normal; font-size: calc(0.8rem * var(--symbol-size) * var(--k)); line-height: 1; background: var(--bar); color: var(--sym); }
-.tile.joker i { font-size: calc(0.68rem * min(var(--symbol-size), 1.12) * var(--k)); }
+.tile i { align-self: stretch; justify-self: stretch; display: grid; place-items: center; font-style: normal; font-weight: 600; font-size: calc(0.8rem * var(--symbol-size) * var(--k)); line-height: 1; background: var(--bar); color: var(--sym); }
+.tile.joker i { font-size: calc(0.68rem * var(--joker-size) * var(--k)); }
 .tile.black { --bg: var(--bg-black); --num: var(--num-black); --bar: var(--bar-black); --sym: var(--sym-black); }
 .tile.orange { --bg: var(--bg-orange); --num: var(--num-orange); --bar: var(--bar-orange); --sym: var(--sym-orange); }
 .tile.blue { --bg: var(--bg-blue); --num: var(--num-blue); --bar: var(--bar-blue); --sym: var(--sym-blue); }

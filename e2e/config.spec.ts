@@ -51,8 +51,10 @@ test('während der Partie: wirkt auf den eigenen Tisch, nicht bei anderen', asyn
   await expect(rackTiles(active)).toHaveCount(15);
 });
 
-test('Zahl und Symbol passen in jeder Größe in den Stein', async ({ page }) => {
+// Jedes Gerät bringt eine andere Schrift mit. Verdana und DejaVu Sans sind besonders breit.
+for (const font of ['system-ui', "Verdana, 'DejaVu Sans'"]) test(`Zahl und Symbol passen in jeder Größe in den Stein: ${font}`, async ({ page }) => {
   await page.goto('/');
+  await page.addStyleTag({ content: `:root { font-family: ${font} !important; }` });
   await page.getByRole('button', { name: 'Steine gestalten' }).click();
   for (const number of ['Normal', 'Sehr groß']) {
     for (const symbol of ['Normal', 'Sehr groß']) {
@@ -73,7 +75,7 @@ test('Zahl und Symbol passen in jeder Größe in den Stein', async ({ page }) =>
     }
   }
   await page.setViewportSize({ width: 390, height: 780 });
-  await page.screenshot({ path: 'test-results/konfigurator-hoch.png' });
+  await page.screenshot({ path: `test-results/konfigurator-${font.slice(0, 6)}.png` });
   await page.getByRole('button', { name: 'Voreinstellung wiederherstellen' }).scrollIntoViewIfNeeded();
   await expect(page.getByRole('button', { name: 'Voreinstellung wiederherstellen' })).toBeInViewport({ ratio: 1 });
 });

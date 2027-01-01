@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import {
-  DEFAULT_STYLE, STYLE_KEY, SWATCHES, contrast, cssVariables, inkOn, loadStyle, saveStyle, setSymbol, similar, tileLabel, warnings,
+  DEFAULT_STYLE, STYLE_KEY, SWATCHES, contrast, cssVariables, fitText, inkOn, loadStyle, saveStyle, setSymbol, similar, tileLabel, warnings,
   type TileStyle,
 } from '../../src/ui/tile-style';
 import { MemoryStore, J, t } from '../helpers';
@@ -80,4 +80,12 @@ test('Darstellung: Farben je nach Aufbau', () => {
   expect(cssVariables(DEFAULT_STYLE)).toMatchObject({ '--bg-red': '#ffffff', '--num-red': '#000000', '--bar-red': DEFAULT_STYLE.colors.red, '--sym-red': '#ffffff' });
   expect(cssVariables(style({ layout: 'full' }))).toMatchObject({ '--bg-blue': DEFAULT_STYLE.colors.blue, '--num-blue': '#000000', '--sym-blue': '#000000' });
   expect(cssVariables(style({ layout: 'number', background: 'black' }))).toMatchObject({ '--bg-red': '#000000', '--num-red': DEFAULT_STYLE.colors.red, '--sym-red': DEFAULT_STYLE.colors.red });
+});
+
+test('breite Schrift begrenzt Zahl und Joker, schmale nicht', () => {
+  const big = style({ sizes: { tile: 0, number: 2, symbol: 2 } });
+  expect(fitText(big, { number: 1.1, joker: 2.8 })).toEqual({ '--number-size': '1.22', '--joker-size': '1.12' });
+  const wide = fitText(big, { number: 1.4, joker: 3.3 });
+  expect(25.6 * 1.4 * Number(wide['--number-size'])).toBeCloseTo(37, 5);
+  expect(10.88 * 3.3 * Number(wide['--joker-size'])).toBeCloseTo(37, 5);
 });

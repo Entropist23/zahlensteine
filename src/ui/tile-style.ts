@@ -153,6 +153,23 @@ export function cssVariables(style: TileStyle): Record<string, string> {
   return vars;
 }
 
+/** Nutzbare Breite im Stein und Schriftgrößen bei Stufe 1, in Pixeln, passend zu style.css. */
+const INNER_PX = 37;
+const NUMBER_PX = 25.6;
+const JOKER_PX = 10.88;
+
+/**
+ * Begrenzt Zahl und „Joker“, damit sie auch mit breiter Schrift in den Stein passen.
+ * Die Breiten gelten für 1 px Schriftgröße.
+ */
+export function fitText(style: TileStyle, width: { number: number; joker: number }): Record<string, string> {
+  const fit = (wanted: number, px: number, w: number) => String(w > 0 ? Math.min(wanted, INNER_PX / (px * w)) : wanted);
+  return {
+    '--number-size': fit(FACTORS.number[style.sizes.number], NUMBER_PX, width.number),
+    '--joker-size': fit(Math.min(FACTORS.symbol[style.sizes.symbol], 1.12), JOKER_PX, width.joker),
+  };
+}
+
 // --- Speichern ---
 
 export const STYLE_KEY = 'zahlensteine.steine';
